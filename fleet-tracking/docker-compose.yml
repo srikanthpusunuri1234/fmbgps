@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  mysql_db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_super_secret
+      MYSQL_DATABASE: traccar
+      MYSQL_USER: traccar
+      MYSQL_PASSWORD: traccar_pass_123
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+
+  traccar:
+    image: traccar/traccar:latest
+    restart: always
+    depends_on:
+      - mysql_db
+    ports:
+      - "8082:8082"
+      - "5027:5027"
+      - "5027:5027/udp"
+    volumes:
+      - ./traccar/traccar.xml:/opt/traccar/conf/traccar.xml:ro
+
+  backend:
+    image: node:18-alpine
+    restart: always
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - ./frontend:/frontend
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && node server.js"
+    depends_on:
+      - redis
+
+volumes:
+  mysql_data:

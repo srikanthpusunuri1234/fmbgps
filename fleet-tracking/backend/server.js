@@ -9,7 +9,7 @@ const server = http.createServer(app);
 // Allow your custom map domain to connect to this socket
 const io = new Server(server, { 
     cors: { 
-        origin: "*", // You can restrict this to "https://your-app-domain.com" later for security
+        origin: "*", 
         methods: ["GET", "POST"]
     } 
 });
@@ -17,6 +17,10 @@ const io = new Server(server, {
 const redis = new Redis({ host: 'redis', port: 6379 });
 
 app.use(express.json());
+
+// ---> ADD THIS LINE <---
+// Tells Express to serve your index.html when you visit the root URL '/'
+app.use(express.static('/frontend'));
 
 // Traccar hits this endpoint silently
 app.post('/webhook', async (req, res) => {
@@ -45,7 +49,6 @@ app.post('/webhook', async (req, res) => {
 
 // Your frontend calls this once when the map loads to get the current state
 app.get('/api/latest', async (req, res) => {
-    // Add CORS headers so your frontend app can fetch this
     res.setHeader('Access-Control-Allow-Origin', '*'); 
     try {
         const data = await redis.hgetall('latest_positions');
@@ -56,4 +59,4 @@ app.get('/api/latest', async (req, res) => {
     }
 });
 
-server.listen(3000, () => console.log('Headless API & WebSockets running on port 3000'));
+server.listen(3000, () => console.log('API & WebSockets running on port 3000'));
